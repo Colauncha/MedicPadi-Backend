@@ -22,7 +22,7 @@ import { join } from 'path';
             },
           },
           defaults: {
-            from: '"MedicPadi" <info@biddius.com>',
+            from: '"MedicPadi" <info@medicpadi.com>',
           },
           template: {
             dir: join(__dirname, './app/assets/templates'),
