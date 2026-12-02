@@ -15,7 +15,7 @@ import { join } from 'path';
           transport: {
             host: configService.get('smtpConfig.host'),
             port: configService.get('smtpConfig.port'),
-            secure: true,
+            secure: false,
             auth: {
               user: configService.get('smtpConfig.user'),
               pass: configService.get('smtpConfig.pass'),
