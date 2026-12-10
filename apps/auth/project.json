@@ -105,6 +105,12 @@
         "command": "TS_NODE_PROJECT=apps/auth/tsconfig.app.json ts-node -r ./scripts/register-ts-paths.js ./node_modules/typeorm/cli.js migration:show -d apps/auth/data-source.ts"
       }
     },
+    "seed:admin": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "TS_NODE_PROJECT=apps/auth/tsconfig.app.json ts-node -r ./scripts/register-ts-paths.js apps/auth/seed-admin.ts"
+      }
+    },
     "migration:run": {
       "executor": "nx:run-commands",
       "options": {

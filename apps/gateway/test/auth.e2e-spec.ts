@@ -103,6 +103,24 @@ describe('AuthController (e2e)', () => {
 
       expect(body).toMatchObject({ id: expect.any(String) });
     });
+
+    it('refuses to self-register an admin account', async () => {
+      mockAuthProxy.send.mockClear();
+
+      await request(app.getHttpServer())
+        .post('/api/auth')
+        .send({
+          email: 'sneaky@test.com',
+          password: 'password123',
+          role: 'admin',
+        })
+        .expect(403);
+
+      expect(mockAuthProxy.send).not.toHaveBeenCalledWith(
+        'auth.create',
+        expect.anything(),
+      );
+    });
   });
 
   describe('POST /api/auth/login', () => {

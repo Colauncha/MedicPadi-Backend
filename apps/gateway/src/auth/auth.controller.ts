@@ -11,6 +11,7 @@ import {
   ParseIntPipe,
   HttpCode,
   HttpStatus,
+  ForbiddenException,
 } from '@nestjs/common';
 import { Response } from 'express';
 import { AuthService } from './auth.service';
@@ -20,6 +21,7 @@ import {
   UpdateAuthDto,
   UpdateAcctDto,
   ResetPasswordDto,
+  AuthRole,
 } from '@medicpadi-backend/contracts';
 import { firstValueFrom } from 'rxjs';
 import {
@@ -53,7 +55,17 @@ export class AuthController {
     status: 400,
     description: 'Validation error or email already in use.',
   })
+  @ApiResponse({
+    status: 403,
+    description:
+      'Admin accounts cannot be self-registered; use POST /api/admin/accounts.',
+  })
   create(@Body() createAuthDto: CreateAuthDto) {
+    if (createAuthDto.role === AuthRole.ADMIN) {
+      throw new ForbiddenException(
+        'Admin accounts cannot be created through public registration.',
+      );
+    }
     const response = this.authService.create(createAuthDto);
     return response;
   }

@@ -16,6 +16,7 @@ import { TransactionsModule } from '../transactions/transactions.module';
 import { AiAgentModule } from '../ai-agent/ai-agent.module';
 import { NotificationModule } from '../notification/notification.module';
 import { SearchModule } from '../search/search.module';
+import AdminModule from '../admin/admin.module';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { SearchModule } from '../search/search.module';
     AiAgentModule,
     NotificationModule,
     SearchModule,
+    AdminModule,
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: `medicpadi-backend/apps/gateway/.env.${process.env.NODE_ENV || 'development'}`,

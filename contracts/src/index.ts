@@ -23,6 +23,7 @@ export * from './lib/dtos/auth/get-auth.dto';
 export * from './lib/dtos/auth/login.dto';
 export * from './lib/dtos/auth/reset-password.dto';
 export * from './lib/dtos/auth/update-subscription.dto';
+export * from './lib/dtos/auth/create-admin-account.dto';
 
 // profile DTOs
 export * from './lib/dtos/profile/doctor/create-doctor.dto';
