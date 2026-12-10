@@ -13,6 +13,7 @@ export * from './lib/helpers/decimal-transformer';
 export * from './lib/guards/service-auth.guard';
 
 // Modules
+export * from './lib/logging/logging.module';
 export * from './lib/redis/redis.module';
 export * from './lib/redis/redis.provider';
 export * from './lib/cloudinary/cloudinary.module';

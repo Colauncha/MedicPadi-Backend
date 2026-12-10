@@ -5,6 +5,7 @@
 
 import { HttpStatus, Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { Logger as PinoLogger } from 'nestjs-pino';
 import { AppModule } from './app/app.module';
 import {
   MicroserviceOptions,
@@ -18,6 +19,7 @@ async function bootstrap() {
   const app = await NestFactory.createMicroservice<MicroserviceOptions>(
     AppModule,
     {
+      bufferLogs: true,
       transport: Transport.TCP,
       options: {
         host: process.env.TCP_HOST || '0.0.0.0',
@@ -25,6 +27,7 @@ async function bootstrap() {
       },
     },
   );
+  app.useLogger(app.get(PinoLogger));
   app.useGlobalInterceptors(new MicroserviceLoggingInterceptor());
   app.useGlobalGuards(new ServiceAuthGuard());
   app.useGlobalPipes(

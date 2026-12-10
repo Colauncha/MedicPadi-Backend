@@ -1,11 +1,11 @@
 import { Logger } from '@nestjs/common';
 
-const isDevelopment =
-  process.env['NODE_ENV'] === 'development' ||
-  process.env['NODE_ENV'] === 'staging';
+const LOGGED_ENVIRONMENTS = new Set(['development', 'staging', 'production']);
+
+const shouldLog = LOGGED_ENVIRONMENTS.has(process.env['NODE_ENV'] ?? '');
 
 export function logError(error: unknown, context: string = 'Error'): void {
-  if (!isDevelopment) return;
+  if (!shouldLog) return;
 
   const logger = new Logger(context);
 

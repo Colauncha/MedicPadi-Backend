@@ -53,3 +53,5 @@ Thumbs.db
 
 transferEnvToServer.sh
 createRemoteDB.sh
+# service logs (bind-mounted from containers)
+logs/

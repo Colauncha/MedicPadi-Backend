@@ -1,3 +1,4 @@
+import { LoggingModule } from '@medicpadi-backend/utils';
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -26,6 +27,7 @@ import { migrations } from '../database/migrations';
 
 @Module({
   imports: [
+    LoggingModule.forRoot('orders'),
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: `medicpadi-backend/apps/orders/.env.${process.env.NODE_ENV || 'development'}`,

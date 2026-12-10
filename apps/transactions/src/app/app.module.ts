@@ -1,3 +1,4 @@
+import { LoggingModule } from '@medicpadi-backend/utils';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -17,6 +18,7 @@ import { migrations } from '../database/migrations';
 
 @Module({
   imports: [
+    LoggingModule.forRoot('transactions'),
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: `medicpadi-backend/apps/transactions/.env.${process.env.NODE_ENV || 'development'}`,

@@ -1,3 +1,4 @@
+import { LoggingModule } from '@medicpadi-backend/utils';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { appConfig } from '@medicpadi-backend/config';
@@ -9,6 +10,7 @@ import { ProcessorModule } from './processor/processor.module';
 
 @Module({
   imports: [
+    LoggingModule.forRoot('ai-agent'),
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: `medicpadi-backend/apps/ai-agent/.env.${process.env.NODE_ENV || 'development'}`,

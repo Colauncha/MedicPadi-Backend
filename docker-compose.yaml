@@ -37,6 +37,8 @@ services:
       - ./apps/gateway/.env.staging
     networks:
       - medicpadi_internal
+    volumes:
+      - ./logs:/app/logs
     restart: always
 
   # Auth Service
@@ -50,6 +52,8 @@ services:
       - ./apps/auth/.env.staging
     networks:
       - medicpadi_internal
+    volumes:
+      - ./logs:/app/logs
     restart: always
 
   # Profile Service
@@ -62,6 +66,8 @@ services:
       - ./apps/profile/.env.staging
     networks:
       - medicpadi_internal
+    volumes:
+      - ./logs:/app/logs
     restart: always
 
   # Notification Service
@@ -74,6 +80,8 @@ services:
       - ./apps/notification/.env.staging
     networks:
       - medicpadi_internal
+    volumes:
+      - ./logs:/app/logs
     restart: always
 
   services-service:
@@ -85,6 +93,8 @@ services:
       - ./apps/services/.env.staging
     networks:
       - medicpadi_internal
+    volumes:
+      - ./logs:/app/logs
     restart: always
 
   orders-service:
@@ -96,6 +106,8 @@ services:
       - ./apps/orders/.env.staging
     networks:
       - medicpadi_internal
+    volumes:
+      - ./logs:/app/logs
     restart: always
 
   ehr-service:
@@ -107,6 +119,8 @@ services:
       - ./apps/ehr/.env.staging
     networks:
       - medicpadi_internal
+    volumes:
+      - ./logs:/app/logs
     restart: always
 
   transactions-service:
@@ -118,6 +132,8 @@ services:
       - ./apps/transactions/.env.staging
     networks:
       - medicpadi_internal
+    volumes:
+      - ./logs:/app/logs
     restart: always
 
   # AI Agent Service
@@ -130,6 +146,8 @@ services:
       - ./apps/ai-agent/.env.staging
     networks:
       - medicpadi_internal
+    volumes:
+      - ./logs:/app/logs
     restart: always
 
   # community-service:
