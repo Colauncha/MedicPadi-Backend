@@ -36,6 +36,11 @@ export class TransactionsController {
     return this.transactionsService.findByOrderId(id);
   }
 
+  @MessagePattern(TransactionPatterns.TRANSACTIONS.FIND_BY_REFERENCE)
+  findByReference(@Payload('data') reference: string) {
+    return this.transactionsService.findByReference(reference);
+  }
+
   @MessagePattern(TransactionPatterns.TRANSACTIONS.UPDATE)
   update(@Payload('data') dto: UpdateTransactionDto) {
     return this.transactionsService.update(dto.id, dto);

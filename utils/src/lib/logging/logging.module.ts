@@ -28,7 +28,9 @@ export class LoggingModule {
                   target: 'pino-pretty',
                   options: {
                     destination: 1,
-                    colorize: isDevelopment,
+                    colorize: true,
+                    customColors: 'err:magenta,customLevel:cyan',
+                    useOnlyCustomProps: false,
                     translateTime: 'SYS:standard',
                     ignore: 'pid,hostname,service,context',
                     messageFormat: '[{context}] {msg}',

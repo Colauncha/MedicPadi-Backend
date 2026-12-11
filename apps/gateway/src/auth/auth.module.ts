@@ -59,5 +59,8 @@ import { ConfigService } from '@nestjs/config';
   ],
   controllers: [AuthController],
   providers: [AuthService],
+  // Exported for AdminModule: it reuses account creation and AdminAuthGuard
+  // needs the AUTH_SERVICE client.
+  exports: [AuthService, ClientsModule],
 })
 export class AuthModule {}

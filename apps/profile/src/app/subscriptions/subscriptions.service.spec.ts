@@ -438,6 +438,114 @@ describe('SubscriptionsService', () => {
     });
   });
 
+  describe('verifyPayment', () => {
+    const ownTransaction = (sub: Subscription, overrides = {}) => ({
+      user_id: sub.user_id,
+      source_type: 'subscription',
+      source_id: sub.id,
+      ...overrides,
+    });
+    const txPatternsSent = () => txClient.send.mock.calls.map(([p]) => p);
+
+    it('verifies an owned reference and returns the activated subscription', async () => {
+      const pending = makeSub({ pending_plan_code: SubscriptionLevel.PREMIUM });
+      const activated = makeSub({
+        plan_code: SubscriptionLevel.PREMIUM,
+        last_transaction_reference: 'ref-1',
+      });
+      subRepo.findOne
+        .mockResolvedValueOnce(pending)
+        .mockResolvedValueOnce(activated);
+      txClient.send.mockImplementation((pattern: string) =>
+        pattern === TransactionPatterns.TRANSACTIONS.FIND_BY_REFERENCE
+          ? of(ownTransaction(pending))
+          : of({ status: true, data: { status: 'success', reference: 'ref-1' } }),
+      );
+
+      const result = await service.verifyPayment({
+        userId: 'user-1',
+        reference: 'ref-1',
+      });
+
+      expect(txPatternsSent()).toEqual([
+        TransactionPatterns.TRANSACTIONS.FIND_BY_REFERENCE,
+        TransactionPatterns.TRANSACTIONS.VERIFY,
+      ]);
+      expect(unwrap(txClient.send.mock.calls[1][1])).toBe('ref-1');
+      expect(result.status).toBe('success');
+      expect(result.subscription.plan_code).toBe(SubscriptionLevel.PREMIUM);
+      expect(result.subscription.plan?.name).toBe('Premium');
+      expect(result.subscription).not.toHaveProperty(
+        'paystack_authorization_code',
+      );
+    });
+
+    it('reports a non-successful payment without changing the plan', async () => {
+      const pending = makeSub({ pending_plan_code: SubscriptionLevel.BASIC });
+      subRepo.findOne.mockResolvedValue(pending);
+      txClient.send.mockImplementation((pattern: string) =>
+        pattern === TransactionPatterns.TRANSACTIONS.FIND_BY_REFERENCE
+          ? of(ownTransaction(pending))
+          : of({ status: true, data: { status: 'abandoned' } }),
+      );
+
+      const result = await service.verifyPayment({
+        userId: 'user-1',
+        reference: 'ref-2',
+      });
+
+      expect(result.status).toBe('abandoned');
+      expect(result.subscription.plan_code).toBe(SubscriptionLevel.FREE);
+    });
+
+    it('skips Paystack for a reference already applied', async () => {
+      subRepo.findOne.mockResolvedValue(
+        makeSub({
+          plan_code: SubscriptionLevel.BASIC,
+          last_transaction_reference: 'ref-1',
+        }),
+      );
+
+      const result = await service.verifyPayment({
+        userId: 'user-1',
+        reference: 'ref-1',
+      });
+
+      expect(txClient.send).not.toHaveBeenCalled();
+      expect(result.status).toBe('success');
+    });
+
+    it.each([
+      ['belongs to another user', { user_id: 'user-2' }],
+      ['is not a subscription payment', { source_type: 'order' }],
+      ['is for another subscription', { source_id: 'other-sub' }],
+    ])('404s without verifying when the reference %s', async (_, overrides) => {
+      const sub = makeSub();
+      subRepo.findOne.mockResolvedValue(sub);
+      txClient.send.mockReturnValue(of(ownTransaction(sub, overrides)));
+
+      await expect(
+        service.verifyPayment({ userId: 'user-1', reference: 'ref-x' }),
+      ).rejects.toMatchObject({ error: { statusCode: 404 } });
+      expect(txPatternsSent()).toEqual([
+        TransactionPatterns.TRANSACTIONS.FIND_BY_REFERENCE,
+      ]);
+    });
+
+    it('404s for an unknown reference or a user with no subscription', async () => {
+      subRepo.findOne.mockResolvedValueOnce(makeSub());
+      txClient.send.mockReturnValue(of(null));
+      await expect(
+        service.verifyPayment({ userId: 'user-1', reference: 'nope' }),
+      ).rejects.toMatchObject({ error: { statusCode: 404 } });
+
+      subRepo.findOne.mockResolvedValueOnce(null);
+      await expect(
+        service.verifyPayment({ userId: 'user-9', reference: 'nope' }),
+      ).rejects.toMatchObject({ error: { statusCode: 404 } });
+    });
+  });
+
   describe('cancel', () => {
     it('400s on the Free plan', async () => {
       subRepo.findOne.mockResolvedValue(makeSub());

@@ -7,6 +7,7 @@ import {
   SubscriptionJobName,
   SubscriptionOwnerDto,
   SubscriptionPatterns,
+  VerifySubscriptionPaymentDto,
 } from '@medicpadi-backend/contracts';
 import { withServiceAuth, logError } from '@medicpadi-backend/utils';
 import { ClientProxy } from '@nestjs/microservices';
@@ -58,6 +59,14 @@ export class SubscriptionsService {
 
   subscribe(dto: SubscribeRequestDto) {
     return this.send(SubscriptionPatterns.SUBSCRIBE, dto, 'subscribe');
+  }
+
+  verifyPayment(dto: VerifySubscriptionPaymentDto) {
+    return this.send(
+      SubscriptionPatterns.VERIFY_PAYMENT,
+      dto,
+      'verifyPayment',
+    );
   }
 
   cancel(owner: SubscriptionOwnerDto) {

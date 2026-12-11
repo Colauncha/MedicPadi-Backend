@@ -101,6 +101,36 @@ export class SubscriptionsController {
     });
   }
 
+  @Get('verify/:reference')
+  @Roles(...SUBSCRIBER_ROLES)
+  @ApiOperation({
+    summary: 'Verify a subscription payment',
+    description:
+      'Call after the Paystack checkout redirects back, with the `reference` returned by subscribe. Confirms the payment with Paystack and, if it succeeded, activates the plan (safe to call even if the webhook already did). Returns the Paystack `status` (`success`, `failed`, `abandoned`, `ongoing`...) and the updated subscription.',
+  })
+  @ApiParam({
+    name: 'reference',
+    description: 'Paystack reference returned by the subscribe call.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Payment status and the current subscription.',
+  })
+  @ApiResponse({ status: 401, description: 'Missing or invalid token.' })
+  @ApiResponse({
+    status: 404,
+    description: 'No subscription payment with this reference for the caller.',
+  })
+  verifyPayment(
+    @Param('reference') reference: string,
+    @Req() request: RequestWithUser,
+  ) {
+    return this.subscriptionsService.verifyPayment({
+      userId: request.user.id,
+      reference,
+    });
+  }
+
   @Post('cancel')
   @Roles(...SUBSCRIBER_ROLES)
   @ApiOperation({

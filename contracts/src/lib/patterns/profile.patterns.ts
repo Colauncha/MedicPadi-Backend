@@ -60,6 +60,7 @@ export const SubscriptionPatterns = {
   GET_MINE: 'profile.subscriptions.getMine',
   SUBSCRIBE: 'profile.subscriptions.subscribe',
   ACTIVATE: 'profile.subscriptions.activate',
+  VERIFY_PAYMENT: 'profile.subscriptions.verifyPayment',
   CANCEL: 'profile.subscriptions.cancel',
   ADMIN_UPDATE_PLAN: 'profile.subscriptions.adminUpdatePlan',
   RUN_JOB: 'profile.subscriptions.runJob',
