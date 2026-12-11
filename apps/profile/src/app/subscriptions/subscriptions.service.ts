@@ -14,6 +14,7 @@ import {
   PaymentGateway,
   PaystackAuthorization,
   PaystackInitializeResponse,
+  PaystackVerifyResponse,
   ServiceError,
   SubscribeRequestDto,
   SubscriptionActivatedEventDto,
@@ -27,6 +28,7 @@ import {
   TransactionPatterns,
   TransactionSourceType,
   UpdateSubscriptionLevelDto,
+  VerifySubscriptionPaymentDto,
 } from '@medicpadi-backend/contracts';
 import { logError, withServiceAuth } from '@medicpadi-backend/utils';
 import { Subscription } from '../../entities/subscription.entity';
@@ -52,6 +54,20 @@ const SECRET_FIELDS = [
   'paystack_authorization_code',
   'card_signature',
 ] as const;
+
+/** The fields of a transactions-service record this service relies on. */
+type TransactionOwnership = {
+  user_id: string;
+  source_type: TransactionSourceType;
+  source_id?: string | null;
+};
+
+export interface SubscriptionPaymentVerification {
+  /** Paystack's transaction status: success, failed, abandoned, ongoing, pending, reversed... */
+  status: string;
+  reference: string;
+  subscription: PublicSubscription;
+}
 
 export type PublicSubscription = Omit<
   Subscription,
@@ -340,6 +356,73 @@ export class SubscriptionsService {
     }
   }
 
+  /**
+   * Confirms a checkout after the Paystack redirect. The transactions service verifies with
+   * Paystack and, on success, calls `activate` (the webhook may already have done so), so this
+   * returns the subscription as it stands afterwards. Only the owner may verify a reference.
+   */
+  async verifyPayment({
+    userId,
+    reference,
+  }: VerifySubscriptionPaymentDto): Promise<SubscriptionPaymentVerification> {
+    try {
+      const sub = await this.subscriptionRepo.findOne({
+        where: { user_id: userId },
+      });
+      if (!sub) throw this.paymentNotFound();
+
+      // Already applied (webhook or an earlier verify): no need to ask Paystack again.
+      if (sub.last_transaction_reference === reference) {
+        return {
+          status: 'success',
+          reference,
+          subscription: await this.toPublicWithPlan(sub),
+        };
+      }
+
+      // Check ownership before verifying: verify updates the transaction's status.
+      const transaction: TransactionOwnership | null = await firstValueFrom(
+        this.transactionsClient.send(
+          TransactionPatterns.TRANSACTIONS.FIND_BY_REFERENCE,
+          withServiceAuth(reference, this.serviceToken),
+        ),
+      );
+      const owned =
+        transaction?.user_id === userId &&
+        transaction.source_type === TransactionSourceType.SUBSCRIPTION &&
+        transaction.source_id === sub.id;
+      if (!owned) throw this.paymentNotFound();
+
+      const verified: PaystackVerifyResponse = await firstValueFrom(
+        this.transactionsClient.send(
+          TransactionPatterns.TRANSACTIONS.VERIFY,
+          withServiceAuth(reference, this.serviceToken),
+        ),
+      );
+      const status = verified?.data?.status ?? 'unknown';
+
+      const current =
+        (await this.subscriptionRepo.findOne({ where: { id: sub.id } })) ??
+        sub;
+      if (
+        status === 'success' &&
+        current.last_transaction_reference !== reference
+      ) {
+        this.logger.warn(
+          `verifyPayment(${sub.id}): ${reference} succeeded but the subscription was not activated with it`,
+        );
+      }
+      return {
+        status,
+        reference,
+        subscription: await this.toPublicWithPlan(current),
+      };
+    } catch (error) {
+      logError(error, `${SubscriptionsService.name}.verifyPayment`);
+      throw this.wrap(error, 'Unable to verify subscription payment');
+    }
+  }
+
   /** Keeps access until the period ends; the charge job then expires it instead of billing. */
   async cancel(userId: string, role: AuthRole): Promise<PublicSubscription> {
     try {
@@ -484,6 +567,20 @@ export class SubscriptionsService {
   }
 
   // ---------------------------------------------------------------- helpers
+
+  private async toPublicWithPlan(sub: Subscription) {
+    const plan = await this.planRepo.findOne({
+      where: { code: sub.plan_code, audience: sub.audience },
+    });
+    return this.toPublic(sub, plan);
+  }
+
+  private paymentNotFound(): RpcException {
+    return new RpcException({
+      statusCode: HttpStatus.NOT_FOUND,
+      message: 'Subscription payment not found',
+    } as ServiceError);
+  }
 
   private applyPaidPeriod(
     sub: Subscription,

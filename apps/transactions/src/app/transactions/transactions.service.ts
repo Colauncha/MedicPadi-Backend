@@ -420,7 +420,6 @@ export class TransactionsService {
 
       if (partial) return data;
 
-      console.log('Full method invoked');
       if (data.data.status === 'success') {
         if (await this.settleSubscriptionPayment(transaction, data)) return data;
         const sourcePatterns = transaction?.source_type
@@ -1149,6 +1148,20 @@ export class TransactionsService {
       });
     } catch (error) {
       logError(error, `${TransactionsService.name}.findByOrderId`);
+      throw new RpcException({
+        statusCode: HttpStatus.REQUEST_TIMEOUT,
+        message: 'Unable to get transaction',
+      } as ServiceError);
+    }
+  }
+
+  async findByReference(reference: string) {
+    try {
+      return await this.transactionRepo.findOne({
+        where: { gateway_reference: reference },
+      });
+    } catch (error) {
+      logError(error, `${TransactionsService.name}.findByReference`);
       throw new RpcException({
         statusCode: HttpStatus.REQUEST_TIMEOUT,
         message: 'Unable to get transaction',

@@ -8,6 +8,7 @@ import {
   SubscriptionOwnerDto,
   SubscriptionPatterns,
   SubscriptionPaymentResultDto,
+  VerifySubscriptionPaymentDto,
 } from '@medicpadi-backend/contracts';
 import { SubscriptionsService } from './subscriptions.service';
 import { SubscriptionSchedulerService } from './subscription-scheduler.service';
@@ -37,6 +38,11 @@ export class SubscriptionsController {
   @MessagePattern(SubscriptionPatterns.ACTIVATE)
   activate(@Payload('data') data: SubscriptionPaymentResultDto) {
     return this.subscriptionsService.activate(data);
+  }
+
+  @MessagePattern(SubscriptionPatterns.VERIFY_PAYMENT)
+  verifyPayment(@Payload('data') data: VerifySubscriptionPaymentDto) {
+    return this.subscriptionsService.verifyPayment(data);
   }
 
   @MessagePattern(SubscriptionPatterns.CANCEL)

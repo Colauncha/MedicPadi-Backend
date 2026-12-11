@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEnum, IsUUID } from 'class-validator';
+import { IsEnum, IsNotEmpty, IsString, IsUUID } from 'class-validator';
 import { AuthRole, SubscriptionLevel } from '../../../enums/auth.enum';
 
 export class SubscribeDto {
@@ -27,4 +27,14 @@ export class SubscriptionOwnerDto {
 
   @IsEnum(AuthRole)
   role!: AuthRole;
+}
+
+/** Internal payload for confirming a subscription checkout by its Paystack reference. */
+export class VerifySubscriptionPaymentDto {
+  @IsUUID()
+  userId!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  reference!: string;
 }
