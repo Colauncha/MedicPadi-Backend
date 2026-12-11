@@ -1,7 +1,10 @@
 import {
   Inject,
   Injectable,
+  InternalServerErrorException,
+  Logger,
   NotFoundException,
+  OnModuleInit,
   UnauthorizedException,
 } from '@nestjs/common';
 import {
@@ -16,16 +19,30 @@ import {
 import { withServiceAuth } from '@medicpadi-backend/utils';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
-import { createHmac } from 'crypto';
+import { createHmac, timingSafeEqual } from 'crypto';
 import { ConfigService } from '@nestjs/config';
 
 @Injectable()
-export class TransactionsService {
+export class TransactionsService implements OnModuleInit {
+  private readonly logger = new Logger(TransactionsService.name);
+
   constructor(
     @Inject('TRANSACTIONS_SERVICE')
     private readonly transactionsClient: ClientProxy,
     @Inject() private readonly configService: ConfigService,
   ) {}
+
+  onModuleInit() {
+    if (!this.paystackSecret) {
+      this.logger.error(
+        'PAYSTACK_SECRET_KEY is not set; all Paystack webhooks will be rejected',
+      );
+    }
+  }
+
+  private get paystackSecret(): string | undefined {
+    return this.configService.get<string>('paystackConfig.secretKey') || undefined;
+  }
 
   private get serviceToken(): string {
     return this.configService.getOrThrow<string>('appConfig.internalServiceToken');
@@ -132,12 +149,30 @@ export class TransactionsService {
   }
 
   async handleWebhook(signature: string, rawBody: Buffer, body: any) {
-    const secret = this.configService.get<string>('paystackConfig.secretKey');
-    const hash = createHmac('sha512', secret ?? '')
-      .update(rawBody)
-      .digest('hex');
+    const secret = this.paystackSecret;
+    if (!secret) {
+      this.logger.error(
+        'Rejecting Paystack webhook: PAYSTACK_SECRET_KEY is not set',
+      );
+      throw new InternalServerErrorException(
+        'Paystack webhook verification is not configured',
+      );
+    }
 
-    if (hash !== signature) {
+    if (!signature || typeof signature !== 'string') {
+      throw new UnauthorizedException('Missing Paystack signature');
+    }
+
+    const expected = createHmac('sha512', secret).update(rawBody).digest();
+    const received = Buffer.from(signature, 'hex');
+
+    if (
+      received.length !== expected.length ||
+      !timingSafeEqual(received, expected)
+    ) {
+      this.logger.warn(
+        'Paystack signature mismatch: check that PAYSTACK_SECRET_KEY matches the key used to initialize the transaction',
+      );
       throw new UnauthorizedException('Invalid Paystack signature');
     }
 
