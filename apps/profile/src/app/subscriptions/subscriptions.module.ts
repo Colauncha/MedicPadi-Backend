@@ -21,8 +21,8 @@ import { SUBSCRIPTION_QUEUE } from './subscriptions.constants';
         useFactory: (configService: ConfigService) => ({
           transport: Transport.TCP,
           options: {
-            host: configService.get<string>('appConfig.authServiceHost'),
-            port: configService.get<number>('appConfig.authServicePort'),
+            host: configService.getOrThrow<string>('appConfig.authServiceHost'),
+            port: configService.getOrThrow<number>('appConfig.authServicePort'),
           },
         }),
         inject: [ConfigService],
@@ -32,10 +32,10 @@ import { SUBSCRIPTION_QUEUE } from './subscriptions.constants';
         useFactory: (configService: ConfigService) => ({
           transport: Transport.TCP,
           options: {
-            host: configService.get<string>(
+            host: configService.getOrThrow<string>(
               'appConfig.transactionsServiceHost',
             ),
-            port: configService.get<number>(
+            port: configService.getOrThrow<number>(
               'appConfig.transactionsServicePort',
             ),
           },
@@ -47,10 +47,10 @@ import { SUBSCRIPTION_QUEUE } from './subscriptions.constants';
         useFactory: (configService: ConfigService) => ({
           transport: Transport.TCP,
           options: {
-            host: configService.get<string>(
+            host: configService.getOrThrow<string>(
               'appConfig.notificationServiceHost',
             ),
-            port: configService.get<number>(
+            port: configService.getOrThrow<number>(
               'appConfig.notificationServicePort',
             ),
           },
